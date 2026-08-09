@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - Replaced the removed Pi OAuth runtime registry calls with an extension-owned compatibility registry, fixing extension startup on Pi 0.84.
+- Resolved native OAuth providers from Pi's session model registry so Git installs load without package-local Pi dependencies.
 
 ## 0.10.0 - 2026-06-01
 

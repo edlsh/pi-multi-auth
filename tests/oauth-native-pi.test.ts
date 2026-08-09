@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { OAuthAuth, OAuthCredential } from "@earendil-works/pi-ai";
+import type { OAuthAuth, OAuthCredential, Provider } from "@earendil-works/pi-ai";
 import {
 	getOAuthProvider,
 	getOAuthProviders,
@@ -11,6 +11,7 @@ import {
 	createNativePiOAuthProvider,
 	registerNativePiOAuthProviders,
 } from "../src/oauth-native-pi.js";
+import { ProviderRegistry } from "../src/provider-registry.js";
 
 function callbacks(overrides: Partial<OAuthLoginCallbacks> = {}): OAuthLoginCallbacks {
 	return {
@@ -29,6 +30,22 @@ function credential(access = "access-token"): OAuthCredential {
 		refresh: "refresh-token",
 		expires: Date.now() + 60_000,
 	};
+}
+
+function nativeProvider(id: string, name: string): Provider {
+	const oauth: OAuthAuth = {
+		name,
+		async login() {
+			return credential();
+		},
+		async refresh(current) {
+			return current;
+		},
+		async toAuth(current) {
+			return { apiKey: current.access };
+		},
+	};
+	return { id, name, auth: { oauth } } as Provider;
 }
 
 test("native Pi OAuth adapter forwards login prompts and status events", async () => {
@@ -154,7 +171,15 @@ test("native Pi OAuth adapter cancels a pending modern prompt", async () => {
 test("registers Anthropic and OpenAI Codex native OAuth for multi-account login", () => {
 	resetOAuthProviders();
 	try {
-		registerNativePiOAuthProviders();
+		registerNativePiOAuthProviders([
+			nativeProvider("anthropic", "Anthropic (Claude Pro/Max)"),
+			nativeProvider("github-copilot", "GitHub Copilot"),
+			nativeProvider("openai-codex", "OpenAI (ChatGPT Plus/Pro)"),
+		]);
+		const registry = new ProviderRegistry();
+
+		assert.equal(registry.getProviderCapabilities("anthropic").supportsOAuth, true);
+		assert.equal(registry.getProviderCapabilities("openai-codex").supportsOAuth, true);
 		assert.equal(getOAuthProvider("anthropic")?.name, "Anthropic (Claude Pro/Max)");
 		assert.equal(getOAuthProvider("openai-codex")?.name, "OpenAI (ChatGPT Plus/Pro)");
 		assert.deepEqual(

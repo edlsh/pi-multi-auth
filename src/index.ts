@@ -20,7 +20,10 @@ import { registerClineOAuthProvider } from "./oauth-cline.js";
 import { registerKiloOAuthProvider } from "./oauth-kilo.js";
 import { registerKimiCodingOAuthProvider } from "./oauth-kimi-coding.js";
 import { registerQwenOAuthProvider } from "./oauth-qwen.js";
-import { registerNativePiOAuthProviders } from "./oauth-native-pi.js";
+import {
+	NATIVE_PI_OAUTH_PROVIDER_IDS,
+	registerNativePiOAuthProviders,
+} from "./oauth-native-pi.js";
 import {
 	isDelegatedSubagentRuntime,
 	resolveRequestedProviderFromArgv,
@@ -62,7 +65,6 @@ function isRuntimeProviderRegistrationPayload(
 }
 
 function registerEnabledOAuthProviders(hiddenProviders: ReadonlySet<string>): void {
-	registerNativePiOAuthProviders(hiddenProviders);
 	for (const [provider, registerProvider] of Object.entries(FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS)) {
 		if (!hiddenProviders.has(provider)) {
 			registerProvider();
@@ -397,6 +399,13 @@ export default async function multiAuthExtension(pi: ExtensionAPI): Promise<void
 		clearStartupTimers();
 		registerGlobalKeyDistributor(keyDistributor);
 		registerDelegatedAuthBroker(accountManager);
+		if (!isSubagentRuntime) {
+			const nativeProviders = NATIVE_PI_OAUTH_PROVIDER_IDS.flatMap((providerId) => {
+				const provider = ctx.modelRegistry.getProvider(providerId);
+				return provider ? [provider] : [];
+			});
+			registerNativePiOAuthProviders(nativeProviders, excludedProviders);
+		}
 		flushStartupWarnings((message) => {
 			ctx.ui.notify(`multi-auth startup warning: ${message}`, "warning");
 		});

@@ -5,7 +5,6 @@ import { registerClineOAuthProvider } from "./oauth-cline.js";
 import { registerKiloOAuthProvider } from "./oauth-kilo.js";
 import { registerKimiCodingOAuthProvider } from "./oauth-kimi-coding.js";
 import { registerQwenOAuthProvider } from "./oauth-qwen.js";
-import { registerNativePiOAuthProvider } from "./oauth-native-pi.js";
 import { AuthWriter } from "./auth-writer.js";
 import { isRemovedLegacyGoogleProvider } from "./removed-google-providers.js";
 import {
@@ -104,25 +103,15 @@ const FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS: Record<string, () => void> = {
 
 const THINKING_LEVEL_KEYS = ["off", "minimal", "low", "medium", "high", "xhigh"] as const;
 
-const NATIVE_PI_OAUTH_PROVIDER_IDS = ["anthropic", "github-copilot", "openai-codex"] as const;
-
 function ensureProviderOAuthRegistration(provider: SupportedProviderId): void {
 	if (getOAuthProvider(provider)) {
 		return;
 	}
-	const registerProvider = FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS[provider];
-	if (registerProvider) {
-		registerProvider();
-		return;
-	}
-	registerNativePiOAuthProvider(provider);
+	FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS[provider]?.();
 }
 
 function ensureFirstClassOAuthRegistrations(): void {
-	for (const provider of [
-		...Object.keys(FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS),
-		...NATIVE_PI_OAUTH_PROVIDER_IDS,
-	]) {
+	for (const provider of Object.keys(FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS)) {
 		ensureProviderOAuthRegistration(provider);
 	}
 }

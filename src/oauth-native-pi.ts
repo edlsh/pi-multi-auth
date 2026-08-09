@@ -3,11 +3,9 @@ import type {
 	AuthPrompt,
 	OAuthAuth,
 	OAuthCredential,
+	Provider,
 	ProviderAuthInteraction,
 } from "@earendil-works/pi-ai";
-import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
-import { githubCopilotProvider } from "@earendil-works/pi-ai/providers/github-copilot";
-import { openaiCodexProvider } from "@earendil-works/pi-ai/providers/openai-codex";
 import {
 	registerOAuthProvider,
 	type OAuthCredentials,
@@ -114,46 +112,31 @@ export function createNativePiOAuthProvider(
 	};
 }
 
-function requireNativeOAuth(id: string, oauth: OAuthAuth | undefined): OAuthAuth {
-	if (!oauth) {
-		throw new Error(`Pi provider ${id} does not expose OAuth authentication.`);
-	}
-	return oauth;
-}
+export const NATIVE_PI_OAUTH_PROVIDER_IDS = [
+	"anthropic",
+	"github-copilot",
+	"openai-codex",
+] as const;
 
-function getNativeOAuthProvider(id: string) {
-	switch (id) {
-		case "anthropic":
-			return anthropicProvider();
-		case "github-copilot":
-			return githubCopilotProvider();
-		case "openai-codex":
-			return openaiCodexProvider();
-		default:
-			return undefined;
-	}
-}
-
-export function registerNativePiOAuthProvider(id: string): boolean {
-	const provider = getNativeOAuthProvider(id);
-	if (!provider) {
+export function registerNativePiOAuthProvider(provider: Provider): boolean {
+	if (!(NATIVE_PI_OAUTH_PROVIDER_IDS as readonly string[]).includes(provider.id)) {
 		return false;
 	}
-	registerOAuthProvider(
-		createNativePiOAuthProvider(
-			provider.id,
-			requireNativeOAuth(provider.id, provider.auth.oauth),
-		),
-	);
+	const oauth = provider.auth.oauth;
+	if (!oauth) {
+		return false;
+	}
+	registerOAuthProvider(createNativePiOAuthProvider(provider.id, oauth));
 	return true;
 }
 
 export function registerNativePiOAuthProviders(
+	providers: readonly Provider[],
 	hiddenProviders: ReadonlySet<string> = new Set(),
 ): void {
-	for (const providerId of ["anthropic", "github-copilot", "openai-codex"]) {
-		if (!hiddenProviders.has(providerId)) {
-			registerNativePiOAuthProvider(providerId);
+	for (const provider of providers) {
+		if (!hiddenProviders.has(provider.id)) {
+			registerNativePiOAuthProvider(provider);
 		}
 	}
 }

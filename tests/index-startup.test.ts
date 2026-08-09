@@ -114,6 +114,11 @@ try {
 			ui: {
 				notify() {},
 			},
+			modelRegistry: {
+				getProvider() {
+					return undefined;
+				},
+			},
 		});
 	}
 
