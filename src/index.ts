@@ -20,6 +20,7 @@ import { registerClineOAuthProvider } from "./oauth-cline.js";
 import { registerKiloOAuthProvider } from "./oauth-kilo.js";
 import { registerKimiCodingOAuthProvider } from "./oauth-kimi-coding.js";
 import { registerQwenOAuthProvider } from "./oauth-qwen.js";
+import { registerNativePiOAuthProviders } from "./oauth-native-pi.js";
 import {
 	isDelegatedSubagentRuntime,
 	resolveRequestedProviderFromArgv,
@@ -61,6 +62,7 @@ function isRuntimeProviderRegistrationPayload(
 }
 
 function registerEnabledOAuthProviders(hiddenProviders: ReadonlySet<string>): void {
+	registerNativePiOAuthProviders(hiddenProviders);
 	for (const [provider, registerProvider] of Object.entries(FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS)) {
 		if (!hiddenProviders.has(provider)) {
 			registerProvider();

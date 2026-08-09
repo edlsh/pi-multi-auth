@@ -435,7 +435,7 @@ test("usage service replaces display snapshots for same credential regardless of
 	const credentialId = "credential-b";
 	const oldCacheKey = "cache:old-token";
 	const newCacheKey = "cache:new-token";
-	const oldSnapshot = { ...createUsageSnapshot(providerId, now - 10_000), planType: "free" };
+	const oldSnapshot = { ...createUsageSnapshot(providerId, now), planType: "free" };
 	const newSnapshot = { ...createUsageSnapshot(providerId, now), planType: "plus" };
 	const persisted: PersistedUsageCacheTestFile = {
 		schemaVersion: USAGE_CACHE_SCHEMA_VERSION,
@@ -449,7 +449,7 @@ test("usage service replaces display snapshots for same credential regardless of
 				provider: providerId,
 				credentialId,
 				credentialCacheKey: oldCacheKey,
-				fetchedAt: now - 10_000,
+				fetchedAt: now,
 				displayUntil: now + 86_400_000,
 				snapshot: oldSnapshot,
 			},

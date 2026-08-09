@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+- Added repeated multi-account OAuth login for Anthropic, GitHub Copilot, and OpenAI Codex by adapting Pi 0.84's native provider authentication flows.
+- Added compatibility coverage for native browser, device-code, prompt, cancellation, refresh, and multi-account credential storage behavior.
+
+### Changed
+- Updated Pi development and peer dependencies to 0.84.1 and moved legacy provider catalog access to Pi's compatibility entrypoint.
+
+### Fixed
+- Replaced the removed Pi OAuth runtime registry calls with an extension-owned compatibility registry, fixing extension startup on Pi 0.84.
+
 ## 0.10.0 - 2026-06-01
 
 ### Added
