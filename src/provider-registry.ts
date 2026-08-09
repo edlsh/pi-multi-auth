@@ -1,5 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
-import { getModels, getProviders, type Api, type Model } from "@earendil-works/pi-ai";
+import { getModels, getProviders, type Api, type Model } from "@earendil-works/pi-ai/compat";
 import { getOAuthProvider, getOAuthProviders } from "./oauth-compat.js";
 import { registerClineOAuthProvider } from "./oauth-cline.js";
 import { registerKiloOAuthProvider } from "./oauth-kilo.js";
@@ -104,10 +104,10 @@ const FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS: Record<string, () => void> = {
 const THINKING_LEVEL_KEYS = ["off", "minimal", "low", "medium", "high", "xhigh"] as const;
 
 function ensureProviderOAuthRegistration(provider: SupportedProviderId): void {
-	const registerProvider = FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS[provider];
-	if (registerProvider && !getOAuthProvider(provider as Parameters<typeof getOAuthProvider>[0])) {
-		registerProvider();
+	if (getOAuthProvider(provider)) {
+		return;
 	}
+	FIRST_CLASS_OAUTH_PROVIDER_REGISTRARS[provider]?.();
 }
 
 function ensureFirstClassOAuthRegistrations(): void {

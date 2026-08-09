@@ -9,7 +9,7 @@ import {
 	type Model,
 	registerApiProvider,
 	type SimpleStreamOptions,
-} from "@earendil-works/pi-ai";
+} from "@earendil-works/pi-ai/compat";
 import type {
 	ExtensionAPI,
 	ProviderModelConfig,
@@ -466,7 +466,7 @@ function stripCallerAuthHeaders(
 		return headers;
 	}
 
-	const sanitizedHeaders: Record<string, string> = {};
+	const sanitizedHeaders: NonNullable<SimpleStreamOptions["headers"]> = {};
 	const strippedHeaderNames: string[] = [];
 	for (const [headerName, headerValue] of Object.entries(headers)) {
 		const normalizedHeaderName = headerName.trim().toLowerCase();

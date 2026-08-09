@@ -774,11 +774,11 @@ export class UsageSnapshotCacheStore {
 			if (!isDisplayEntryAllowed(entry, options)) {
 				continue;
 			}
-			// Deduplicate by provider + credentialId only so newer fetches always
-			// replace older ones regardless of credentialCacheKey (token) changes.
+			// Deduplicate by provider + credentialId only so later writes replace
+			// older or same-millisecond entries regardless of token changes.
 			const key = createRecordKey(entry.provider, entry.credentialId, "");
 			const existing = latestByCredential.get(key);
-			if (!existing || compareEntriesForRetention(entry, existing) < 0) {
+			if (!existing || compareEntriesForRetention(entry, existing) <= 0) {
 				latestByCredential.set(key, entry);
 			}
 		}

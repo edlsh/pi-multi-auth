@@ -1,15 +1,20 @@
-import {
-	getOAuthProvider as getOAuthProviderFromPiAi,
-	getOAuthProviders as getOAuthProvidersFromPiAi,
-	registerOAuthProvider as registerOAuthProviderFromPiAi,
-	resetOAuthProviders as resetOAuthProvidersFromPiAi,
-	unregisterOAuthProvider as unregisterOAuthProviderFromPiAi,
-	type OAuthCredentials,
-	type OAuthDeviceCodeInfo,
-	type OAuthLoginCallbacks,
-	type OAuthProviderId,
-	type OAuthProviderInterface,
+import type {
+	OAuthCredentials,
+	OAuthDeviceCodeInfo,
+	OAuthLoginCallbacks,
 } from "@earendil-works/pi-ai/oauth";
+import * as piAiOAuth from "@earendil-works/pi-ai/oauth";
+
+export type OAuthProviderId = string;
+
+export interface OAuthProviderInterface {
+	id: OAuthProviderId;
+	name: string;
+	usesCallbackServer?: boolean;
+	login(callbacks: OAuthLoginCallbacks): Promise<OAuthCredentials>;
+	refreshToken(credentials: OAuthCredentials, signal?: AbortSignal): Promise<OAuthCredentials>;
+	getApiKey(credentials: OAuthCredentials): string;
+}
 import {
 	formatOAuthRefreshFailureSummary,
 	isRecord,
@@ -263,37 +268,73 @@ async function refreshOpenAICodexCredential(
 }
 
 /**
- * Runtime-compatible OAuth helpers re-exported from the ESM-only pi-ai OAuth entry.
- *
- * The extension previously used createRequire()/require() to load the helper, but
- * pi-ai publishes the oauth module through import-only package exports. Direct ESM
- * imports work across current Pi builds and avoid ERR_PACKAGE_PATH_NOT_EXPORTED.
+ * Pi <=0.78 exposed a mutable OAuth registry from the oauth subpath. Pi 0.81+
+ * keeps that entry point for types only, so the extension owns a compatibility
+ * registry while mirroring mutations into the legacy registry when available.
  */
+type LegacyOAuthRegistry = {
+	getOAuthProvider?: (id: OAuthProviderId) => OAuthProviderInterface | undefined;
+	getOAuthProviders?: () => readonly OAuthProviderInterface[];
+	registerOAuthProvider?: (provider: OAuthProviderInterface) => void;
+	unregisterOAuthProvider?: (id: OAuthProviderId) => void;
+	resetOAuthProviders?: () => void;
+};
+
+const legacyOAuthRegistry = piAiOAuth as LegacyOAuthRegistry;
+const extensionOAuthProviders = new Map<OAuthProviderId, OAuthProviderInterface>();
+
+function isCallable(value: unknown): value is (...args: never[]) => unknown {
+	return typeof value === "function";
+}
+
 export function getOAuthProvider(
 	id: OAuthProviderId,
 ): OAuthProviderInterface | undefined {
 	if (isRemovedLegacyGoogleProvider(id)) {
 		return undefined;
 	}
-	return getOAuthProviderFromPiAi(id);
+	const extensionProvider = extensionOAuthProviders.get(id);
+	if (extensionProvider) {
+		return extensionProvider;
+	}
+	return isCallable(legacyOAuthRegistry.getOAuthProvider)
+		? legacyOAuthRegistry.getOAuthProvider(id)
+		: undefined;
 }
 
 export function getOAuthProviders(): OAuthProviderInterface[] {
-	return getOAuthProvidersFromPiAi().filter(
+	const providers = new Map(extensionOAuthProviders);
+	if (isCallable(legacyOAuthRegistry.getOAuthProviders)) {
+		for (const provider of legacyOAuthRegistry.getOAuthProviders()) {
+			if (!providers.has(provider.id)) {
+				providers.set(provider.id, provider);
+			}
+		}
+	}
+	return [...providers.values()].filter(
 		(provider) => !isRemovedLegacyGoogleProvider(provider.id),
 	);
 }
 
 export function registerOAuthProvider(provider: OAuthProviderInterface): void {
-	registerOAuthProviderFromPiAi(provider);
+	extensionOAuthProviders.set(provider.id, provider);
+	if (isCallable(legacyOAuthRegistry.registerOAuthProvider)) {
+		legacyOAuthRegistry.registerOAuthProvider(provider);
+	}
 }
 
 export function unregisterOAuthProvider(id: OAuthProviderId): void {
-	unregisterOAuthProviderFromPiAi(id);
+	extensionOAuthProviders.delete(id);
+	if (isCallable(legacyOAuthRegistry.unregisterOAuthProvider)) {
+		legacyOAuthRegistry.unregisterOAuthProvider(id);
+	}
 }
 
 export function resetOAuthProviders(): void {
-	resetOAuthProvidersFromPiAi();
+	extensionOAuthProviders.clear();
+	if (isCallable(legacyOAuthRegistry.resetOAuthProviders)) {
+		legacyOAuthRegistry.resetOAuthProviders();
+	}
 }
 
 export interface OAuthRefreshExecutionOptions {
@@ -327,7 +368,7 @@ export async function refreshOAuthCredential(
 		return refreshOpenAICodexCredential(credentials, requestTimeoutMs);
 	}
 
-	const provider = getOAuthProviderFromPiAi(providerId);
+	const provider = getOAuthProvider(providerId);
 	if (!provider) {
 		throw new OAuthRefreshFailureError(
 			`OAuth provider is not available for token refresh: ${providerId}`,
@@ -347,6 +388,4 @@ export type {
 	OAuthCredentials,
 	OAuthDeviceCodeInfo,
 	OAuthLoginCallbacks,
-	OAuthProviderId,
-	OAuthProviderInterface,
 };

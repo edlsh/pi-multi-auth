@@ -50,13 +50,13 @@
   ],
   "author": "MasuRii",
   "license": "MIT",
-  "homepage": "https://github.com/MasuRii/pi-multi-auth#readme",
+  "homepage": "https://github.com/edlsh/pi-multi-auth#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MasuRii/pi-multi-auth.git"
+    "url": "git+https://github.com/edlsh/pi-multi-auth.git"
   },
   "bugs": {
-    "url": "https://github.com/MasuRii/pi-multi-auth/issues"
+    "url": "https://github.com/edlsh/pi-multi-auth/issues"
   },
   "engines": {
     "node": ">=20"
@@ -70,21 +70,21 @@
     ]
   },
   "peerDependencies": {
-    "@earendil-works/pi-ai": "^0.74.0 || ^0.75.0 || ^0.77.0 || ^0.78.0",
-    "@earendil-works/pi-coding-agent": "^0.74.0 || ^0.75.0 || ^0.77.0 || ^0.78.0",
-    "@earendil-works/pi-tui": "^0.74.0 || ^0.75.0 || ^0.77.0 || ^0.78.0"
+    "@earendil-works/pi-ai": "^0.84.1",
+    "@earendil-works/pi-coding-agent": "^0.84.1",
+    "@earendil-works/pi-tui": "^0.84.1"
   },
   "devDependencies": {
+    "@earendil-works/pi-ai": "^0.84.1",
+    "@earendil-works/pi-coding-agent": "^0.84.1",
+    "@earendil-works/pi-tui": "^0.84.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^25.9.1",
     "c8": "^11.0.0",
     "eslint": "^10.4.1",
     "globals": "^17.6.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.60.0",
-    "@earendil-works/pi-ai": "^0.78.0",
-    "@earendil-works/pi-coding-agent": "^0.78.0",
-    "@earendil-works/pi-tui": "^0.78.0"
+    "typescript-eslint": "^8.60.0"
   },
   "overrides": {
     "basic-ftp": "5.3.1",

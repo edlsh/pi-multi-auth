@@ -1,18 +1,18 @@
 # pi-multi-auth
 
-[![npm version](https://img.shields.io/npm/v/pi-multi-auth?style=flat-square)](https://www.npmjs.com/package/pi-multi-auth) [![License](https://img.shields.io/github/license/MasuRii/pi-multi-auth?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/github/license/edlsh/pi-multi-auth?style=flat-square)](LICENSE)
 
 <img width="1024" height="506" alt="image" src="https://github.com/user-attachments/assets/1aff63b4-0e1e-4eaa-93b4-5f4f9188224b" />
 
-`pi-multi-auth` is a Pi extension for multi-provider credential management, OAuth login, and quota-aware account rotation.
+`pi-multi-auth` is a Pi extension for multi-provider credential management, OAuth login, and quota-aware account rotation. This fork targets Pi 0.84 and restores repeated native OAuth login for multiple Anthropic and OpenAI Codex accounts.
 
-- **npm**: https://www.npmjs.com/package/pi-multi-auth
-- **GitHub**: https://github.com/MasuRii/pi-multi-auth
+- **GitHub**: https://github.com/edlsh/pi-multi-auth
+- **Upstream**: https://github.com/MasuRii/pi-multi-auth
 
 ## Capabilities
 
 - Wraps discovered Pi providers with multi-account rotation, quota-aware cooldowns, failover, health scoring, and optional pool selection.
-- Supports OAuth credential management for providers exposed by Pi and registers first-class Cline, Kilo, Kimi For Coding, and Qwen OAuth login and refresh handling.
+- Adapts Pi's native Anthropic, GitHub Copilot, and OpenAI Codex OAuth flows for repeated multi-account login, while retaining first-class Cline, Kilo, Kimi For Coding, and Qwen login and refresh handling.
 - Applies per-credential request overrides for provider base URLs and headers, with Cloudflare Workers AI credentials using account-scoped OpenAI-compatible base URLs and token/account discovery during credential setup.
 - Enriches status-only provider failures with bounded diagnostic probes so authentication, permission, billing, and rate-limit errors include actionable provider response details when available.
 - Provides lightweight rotation for API-key providers that do not expose external usage state, including delegated parent-session lease reuse.
@@ -26,7 +26,7 @@ The following table shows credential and usage support for each recognized provi
 
 | Provider | API Key | OAuth | Usage / Quota | Notes |
 |---|---|---|---|---|
-| Anthropic | ✅ | — | ✅ | Usage via dedicated Anthropic endpoint |
+| Anthropic | ✅ | ✅ | ✅ | Native Pi browser OAuth; repeat login to add accounts; usage via dedicated Anthropic endpoint |
 | Amazon Bedrock | ✅ | — | — | |
 | Azure OpenAI Responses | ✅ | — | — | |
 | BlazeAPI | ✅ | — | ✅ | Usage via `/api/usage` (daily requests + premium credits); rotation defaults to `usage-based` and routes credentials by plan tier (Premium → Pro → Free) with automatic fallback when the active tier's daily-request or premium-credit budget is exhausted |
@@ -36,7 +36,7 @@ The following table shows credential and usage support for each recognized provi
 | Cloudflare AI Gateway | ✅ | — | — | |
 | DeepSeek | ✅ | — | — | |
 | Fireworks | ✅ | — | — | |
-| GitHub Copilot | ✅ | — | ✅ | Legacy discovery; usage via Copilot API |
+| GitHub Copilot | ✅ | ✅ | ✅ | Native Pi device OAuth; usage via Copilot API |
 | Google Gemini | ✅ | — | — | |
 | Google Vertex AI | ✅ | — | — | |
 | Groq | ✅ | — | — | |
@@ -47,7 +47,7 @@ The following table shows credential and usage support for each recognized provi
 | MiniMax (China) | ✅ | — | — | |
 | Mistral | ✅ | — | — | |
 | OpenAI | ✅ | — | ✅ | Usage via Codex entitlement |
-| OpenAI Codex | ✅ | — | ✅ | Legacy discovery; Codex usage + entitlement |
+| OpenAI Codex | ✅ | ✅ | ✅ | Native Pi browser/device OAuth; repeat login to add accounts; Codex usage + entitlement |
 | OpenCode Go | ✅ | — | — | |
 | OpenCode Zen | ✅ | — | — | |
 | OpenRouter | ✅ | — | — | |
@@ -57,7 +57,7 @@ The following table shows credential and usage support for each recognized provi
 | Xiaomi MiMo | ✅ | — | — | |
 | ZAI | ✅ | — | — | |
 
-> **Legacy providers** `openai-codex` and `github-copilot` are retained for discovery and migration seed paths.
+> **Native OAuth providers** `anthropic`, `github-copilot`, and `openai-codex` use Pi 0.84's provider login and refresh implementations while this extension owns the multi-account credential list.
 > **Removed providers** Google Gemini CLI and Google Antigravity are filtered from credential setup and usage refreshes.
 
 ## Repository structure
@@ -86,11 +86,23 @@ pi-multi-auth/
 
 ## Installation
 
-### npm package
+### Pi 0.84 fork
+
+Remove the upstream npm build if it is installed, then install this Git fork:
 
 ```bash
-pi install npm:pi-multi-auth
+pi remove npm:pi-multi-auth
+pi install git:github.com/edlsh/pi-multi-auth
 ```
+
+Git installs are pinned to the resolved commit. Run `pi update --extensions` after installing a newer tag or ref.
+
+### Add multiple OAuth accounts
+
+1. Start Pi and run `/multi-auth`.
+2. Select Anthropic or OpenAI Codex and press `a`.
+3. Choose **OAuth login** and complete Pi's browser or device-code flow.
+4. Repeat the login for each account. The extension stores each login as a separate credential and rotates between them.
 
 ### Local extension folder
 

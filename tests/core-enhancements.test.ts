@@ -13,6 +13,7 @@ import {
 	type AssistantMessageEvent,
 	type Context,
 	type Model,
+	type OAuthAuth,
 	type SimpleStreamOptions,
 } from "@earendil-works/pi-ai";
 import { AccountManager, createCredentialSelectionCache } from "../src/account-manager.js";
@@ -38,6 +39,7 @@ import { isRetryableFileAccessError, writeTextSnapshotWithRetries } from "../src
 import { HealthScorer } from "../src/health-scorer.js";
 import { refreshOAuthCredential, registerOAuthProvider, resetOAuthProviders } from "../src/oauth-compat.js";
 import { registerClineOAuthProvider } from "../src/oauth-cline.js";
+import { createNativePiOAuthProvider } from "../src/oauth-native-pi.js";
 import { OAuthRefreshScheduler, determineTokenExpiration, extractJwtExpiration } from "../src/oauth-refresh-scheduler.js";
 import {
     enrichProviderStatusOnlyErrorMessage,
@@ -2398,6 +2400,100 @@ test("account manager updates an existing Cline OAuth credential instead of addi
 	assert.deepEqual(Object.keys(authData), ["cline"]);
 	assert.equal(authData.cline?.type, "oauth");
 	assert.equal(authData.cline?.type === "oauth" ? authData.cline.access : undefined, "new-access");
+});
+
+function loginCallbacks() {
+	return {
+		onAuth: () => {},
+		onDeviceCode: () => {},
+		onPrompt: async () => "unused",
+		onSelect: async () => "browser",
+	};
+}
+
+test("account manager retains multiple Anthropic native OAuth logins", async (t) => {
+	resetOAuthProviders();
+	t.after(() => resetOAuthProviders());
+
+	const credentials = [
+		{ type: "oauth" as const, access: "sk-ant-oat-account-a", refresh: "refresh-a", expires: Date.now() + 3_600_000 },
+		{ type: "oauth" as const, access: "sk-ant-oat-account-b", refresh: "refresh-b", expires: Date.now() + 3_600_000 },
+	];
+	let loginIndex = 0;
+	const oauth: OAuthAuth = {
+		name: "Anthropic (Claude Pro/Max)",
+		async login() {
+			return credentials[loginIndex++] ?? credentials.at(-1)!;
+		},
+		async refresh(current) {
+			return current;
+		},
+		async toAuth(current) {
+			return { apiKey: current.access };
+		},
+	};
+	registerOAuthProvider(createNativePiOAuthProvider("anthropic", oauth));
+
+	const { accountManager, authPath } = await createAccountManagerHarness(t, {
+		providerId: "anthropic",
+		authData: {},
+	});
+	const first = await accountManager.loginProvider("anthropic", loginCallbacks());
+	const second = await accountManager.loginProvider("anthropic", loginCallbacks());
+	const authData = JSON.parse(await readFile(authPath, "utf-8")) as Record<string, StoredAuthCredential>;
+
+	assert.equal(first.credentialId, "anthropic");
+	assert.equal(second.credentialId, "anthropic-1");
+	assert.deepEqual(second.credentialIds, ["anthropic", "anthropic-1"]);
+	assert.deepEqual(Object.keys(authData).sort(), ["anthropic", "anthropic-1"]);
+});
+
+test("account manager retains distinct OpenAI Codex native OAuth logins", async (t) => {
+	resetOAuthProviders();
+	t.after(() => resetOAuthProviders());
+
+	const expiresAtSeconds = Math.floor(Date.now() / 1_000) + 3_600;
+	const credentials = [
+		{
+			type: "oauth" as const,
+			access: createCodexIdentityJwt({ expiresAtSeconds, accountId: "acct-a", accountUserId: "user-a", email: "a@example.com" }),
+			refresh: "refresh-a",
+			expires: Date.now() + 3_600_000,
+		},
+		{
+			type: "oauth" as const,
+			access: createCodexIdentityJwt({ expiresAtSeconds, accountId: "acct-b", accountUserId: "user-b", email: "b@example.com" }),
+			refresh: "refresh-b",
+			expires: Date.now() + 3_600_000,
+		},
+	];
+	let loginIndex = 0;
+	const oauth: OAuthAuth = {
+		name: "OpenAI (ChatGPT Plus/Pro)",
+		async login() {
+			return credentials[loginIndex++] ?? credentials.at(-1)!;
+		},
+		async refresh(current) {
+			return current;
+		},
+		async toAuth(current) {
+			return { apiKey: current.access };
+		},
+	};
+	registerOAuthProvider(createNativePiOAuthProvider("openai-codex", oauth));
+
+	const { accountManager, authPath } = await createAccountManagerHarness(t, {
+		providerId: "openai-codex",
+		authData: {},
+	});
+	const first = await accountManager.loginProvider("openai-codex", loginCallbacks());
+	const second = await accountManager.loginProvider("openai-codex", loginCallbacks());
+	const authData = JSON.parse(await readFile(authPath, "utf-8")) as Record<string, StoredAuthCredential>;
+
+	assert.equal(first.credentialId, "openai-codex");
+	assert.equal(second.credentialId, "openai-codex-1");
+	assert.deepEqual(second.credentialIds, ["openai-codex", "openai-codex-1"]);
+	assert.deepEqual(Object.keys(authData).sort(), ["openai-codex", "openai-codex-1"]);
 });
 
 function getCredentialAuthMethodForTest(credential: StoredAuthCredential | undefined): string | undefined {
